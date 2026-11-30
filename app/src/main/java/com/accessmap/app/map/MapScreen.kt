@@ -62,6 +62,7 @@ import com.accessmap.app.routing.LPU_CAMPUS_NODES
 import com.accessmap.app.routing.LpuCampusData
 import com.accessmap.app.routing.RouteResult
 import com.accessmap.app.routing.haversineDistance
+import com.accessmap.app.sos.SosDialog
 import com.accessmap.app.ui.LocalAppSettings
 import com.accessmap.app.ui.LocalVoiceGuidance
 import com.accessmap.app.ui.RouteCompassCard
@@ -141,6 +142,7 @@ fun MapScreen(navController: NavHostController, fromId: String, toId: String) {
     var followUser by remember { mutableStateOf(false) }
     var isDownloadingTiles by remember { mutableStateOf(false) }
     var isDemoMode by remember { mutableStateOf(false) }
+    var showSosDialog by remember { mutableStateOf(false) }
     var hasArrived by remember(toId) { mutableStateOf(false) }
     var hasLocationPermission by remember {
         mutableStateOf(CampusLocationHelper.hasLocationPermission(context))
@@ -844,21 +846,17 @@ fun MapScreen(navController: NavHostController, fromId: String, toId: String) {
                 Icon(Icons.Default.Download, contentDescription = "Download Offline Campus Map Tiles")
             }
 
-            // SOS / Share Live Location FAB
+            // SOS Emergency SMS FAB
             SmallFloatingActionButton(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    CampusLocationHelper.shareCurrentLocation(
-                        context,
-                        graph,
-                        myLocationOverlayRef?.lastFix
-                    )
+                    showSosDialog = true
                 },
                 modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
                 containerColor = Color(0xFFC62828),
                 contentColor = Color.White
             ) {
-                Icon(Icons.Default.ShareLocation, contentDescription = "SOS Share Current Location")
+                Icon(Icons.Default.Sos, contentDescription = "Emergency SOS")
             }
 
             // Indoor Demo Walk Simulation FAB (when a route is active)
@@ -975,6 +973,16 @@ fun MapScreen(navController: NavHostController, fromId: String, toId: String) {
             StartingRouteOverlay(
                 destinationName = destName,
                 onDismiss = { showStartingOverlay = false }
+            )
+        }
+
+        if (showSosDialog) {
+            SosDialog(
+                onDismiss = { showSosDialog = false },
+                onOpenContacts = {
+                    showSosDialog = false
+                    navController.navigate("sos_contacts")
+                }
             )
         }
     }

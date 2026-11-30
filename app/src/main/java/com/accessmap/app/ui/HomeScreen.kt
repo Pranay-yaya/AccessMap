@@ -27,6 +27,8 @@ import com.accessmap.app.database.AppDatabase
 import com.accessmap.app.repository.AccessMapRepository
 import com.accessmap.app.routing.CampusLocationHelper
 import com.accessmap.app.routing.LpuCampusData
+import com.accessmap.app.sos.SosButton
+import com.accessmap.app.sos.SosDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,6 +48,7 @@ fun HomeScreen(navController: NavHostController) {
     var selectedFromId by remember { mutableStateOf("") }
     var selectedToId by remember { mutableStateOf("") }
     var gpsStatusMessage by remember { mutableStateOf<String?>(null) }
+    var showSosDialog by remember { mutableStateOf(false) }
 
     val selectedFromName = allLocations.find { it.id == selectedFromId }?.name ?: ""
     val selectedToName = allLocations.find { it.id == selectedToId }?.name ?: ""
@@ -128,6 +131,40 @@ fun HomeScreen(navController: NavHostController) {
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Big Red SOS Button + Emergency Contacts link
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SosButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        showSosDialog = true
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedButton(
+                    onClick = { navController.navigate("sos_contacts") },
+                    modifier = Modifier.heightIn(min = 56.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(Icons.Default.ContactPhone, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Contacts", fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            if (showSosDialog) {
+                SosDialog(
+                    onDismiss = { showSosDialog = false },
+                    onOpenContacts = {
+                        showSosDialog = false
+                        navController.navigate("sos_contacts")
+                    }
+                )
+            }
+
             // Building Search Bar
             OutlinedTextField(
                 value = searchQuery,

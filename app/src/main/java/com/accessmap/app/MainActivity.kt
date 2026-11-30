@@ -22,6 +22,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.accessmap.app.map.MapScreen
+import com.accessmap.app.sos.EmergencyContactsScreen
 import com.accessmap.app.ui.*
 import org.osmdroid.config.Configuration
 
@@ -79,9 +80,13 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
+                        val startDest = remember {
+                            if (LocalAuthStore(context).isLoggedIn) "welcome" else "login"
+                        }
+
                         NavHost(
                             navController = navController,
-                            startDestination = "welcome",
+                            startDestination = startDest,
                             enterTransition = {
                                 slideIntoContainer(
                                     AnimatedContentTransitionScope.SlideDirection.Left,
@@ -101,8 +106,16 @@ class MainActivity : ComponentActivity() {
                                 fadeOut(tween(180))
                             }
                         ) {
+                            composable("login") {
+                                LoginScreen(navController)
+                            }
+
                             composable("welcome") {
                                 WelcomeScreen(navController)
+                            }
+
+                            composable("sos_contacts") {
+                                EmergencyContactsScreen(onBack = { navController.popBackStack() })
                             }
 
                             composable("home") {
