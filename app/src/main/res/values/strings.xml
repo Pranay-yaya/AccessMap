@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AccessMap LPU</string>
+    <string name="home_subtitle">Barrier-free Smart Navigation for LPU</string>
+    <string name="search_hint">Search 47 LPU blocks, CSE, Library, Gate…</string>
+    <string name="action_map">Campus Map</string>
+    <string name="action_scanner">AI Scanner</string>
+    <string name="action_report">Report Hazard</string>
+    <string name="action_sos">Share Location / SOS</string>
+</resources>

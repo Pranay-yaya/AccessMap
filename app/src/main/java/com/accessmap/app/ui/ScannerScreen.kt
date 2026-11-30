@@ -65,10 +65,12 @@ fun ScannerScreen(navController: NavHostController) {
 
     val graph = remember { LpuCampusData.buildGraph(context) }
     val repo = remember { AccessMapRepository(AppDatabase.getInstance(context).hazardDao(), graph) }
+    val classifier = remember { LiteRtPathClassifier(context) }
+    val hasCustomModel = classifier.isModelLoaded
+    var previewViewRef by remember { mutableStateOf<PreviewView?>(null) }
 
-    // Detect if user placed a custom Google Colab trained LiteRT model in assets/
-    val hasCustomModel = remember {
-        runCatching { context.assets.open("accessmap_model.tflite").use { true } }.getOrDefault(false)
+    DisposableEffect(classifier) {
+        onDispose { classifier.close() }
     }
 
     var hasCameraPermission by remember {
@@ -131,7 +133,7 @@ fun ScannerScreen(navController: NavHostController) {
         if (hasCameraPermission) {
             AndroidView(
                 factory = { ctx ->
-                    val previewView = PreviewView(ctx)
+                    val previewView = PreviewView(ctx).also { previewViewRef = it }
                     val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
                     cameraProviderFuture.addListener({
                         val cameraProvider = cameraProviderFuture.get()
@@ -362,12 +364,27 @@ fun ScannerScreen(navController: NavHostController) {
                             isAnalyzing = true
                             currentResult = null
                             pinnedNotice = null
-                            delay(1400)
-                            val picked = sampleDetections.random()
-                            currentResult = picked
+                            if (!hasCustomModel) {
+                                delay(300)
+                                isAnalyzing = false
+                                pinnedNotice = "🧠 No LiteRT model loaded yet. Train accessmap_model.tflite in Colab (colab/train_accessmap_litert.ipynb) and place it in app/src/main/assets/."
+                                if (settings.voiceGuidance) {
+                                    voice.speak("No AI model loaded yet. Please add accessmap_model.tflite to assets.", true)
+                                }
+                                return@launch
+                            }
+                            val frame = previewViewRef?.bitmap
+                            val inferred = if (frame != null) {
+                                classifier.classify(frame)
+                            } else null
                             isAnalyzing = false
-                            if (settings.voiceGuidance) {
-                                voice.speak(picked.title, true)
+                            if (inferred != null) {
+                                currentResult = inferred
+                                if (settings.voiceGuidance) {
+                                    voice.speak(inferred.title, true)
+                                }
+                            } else {
+                                pinnedNotice = "⚠️ Could not capture camera frame. Point at a well-lit path and try again."
                             }
                         }
                     }

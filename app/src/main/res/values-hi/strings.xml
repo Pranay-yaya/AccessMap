@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AccessMap LPU</string>
+    <string name="home_subtitle">LPU के लिए बाधा-मुक्त स्मार्ट नेविगेशन</string>
+    <string name="search_hint">47 LPU ब्लॉक, लाइब्रेरी, गेट खोजें…</string>
+    <string name="action_map">कैंपस मैप</string>
+    <string name="action_scanner">AI स्कैनर</string>
+    <string name="action_report">बाधा रिपोर्ट करें</string>
+    <string name="action_sos">लोकेशन साझा करें / SOS</string>
+</resources>

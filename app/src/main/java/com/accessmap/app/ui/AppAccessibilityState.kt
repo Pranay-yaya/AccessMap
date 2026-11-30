@@ -20,6 +20,66 @@ private const val KEY_VOICE = "voice_guidance"
 private const val KEY_ONBOARDING = "onboarding_seen"
 private const val KEY_FAVORITES = "favorite_nodes"
 private const val KEY_ANIMATIONS = "route_animations"
+private const val KEY_LANGUAGE = "app_language"
+
+enum class AppLanguage(val code: String, val label: String, val locale: Locale) {
+    ENGLISH("en", "English", Locale.US),
+    HINDI("hi", "हिन्दी", Locale("hi", "IN")),
+    PUNJABI("pa", "ਪੰਜਾਬੀ", Locale("pa", "IN"));
+
+    companion object {
+        fun fromCode(code: String?): AppLanguage =
+            entries.firstOrNull { it.code == code } ?: ENGLISH
+    }
+}
+
+data class LocalizedStrings(
+    val homeSubtitle: String,
+    val searchPlaceholder: String,
+    val findRouteTitle: String,
+    val campusMapLabel: String,
+    val aiScannerLabel: String,
+    val reportHazardLabel: String,
+    val settingsTitle: String,
+    val accessibilityHeading: String,
+    val languageLabel: String
+)
+
+fun stringsFor(language: AppLanguage): LocalizedStrings = when (language) {
+    AppLanguage.ENGLISH -> LocalizedStrings(
+        homeSubtitle = "Barrier-free Smart Navigation for LPU",
+        searchPlaceholder = "Search 47 LPU blocks, CSE, Library, Gate...",
+        findRouteTitle = "Find Accessible Route",
+        campusMapLabel = "Campus Map",
+        aiScannerLabel = "AI Scanner",
+        reportHazardLabel = "Report Hazard",
+        settingsTitle = "Accessibility & About",
+        accessibilityHeading = "♿ Accessibility & Display",
+        languageLabel = "Language (App & Voice)"
+    )
+    AppLanguage.HINDI -> LocalizedStrings(
+        homeSubtitle = "LPU के लिए बाधा-मुक्त स्मार्ट नेविगेशन",
+        searchPlaceholder = "47 LPU ब्लॉक, लाइब्रेरी, गेट खोजें...",
+        findRouteTitle = "सुगम मार्ग खोजें",
+        campusMapLabel = "कैंपस मैप",
+        aiScannerLabel = "AI स्कैनर",
+        reportHazardLabel = "बाधा रिपोर्ट करें",
+        settingsTitle = "सुलभता और जानकारी",
+        accessibilityHeading = "♿ सुलभता और डिस्प्ले",
+        languageLabel = "भाषा (ऐप और आवाज़)"
+    )
+    AppLanguage.PUNJABI -> LocalizedStrings(
+        homeSubtitle = "LPU ਲਈ ਰੁਕਾਵਟ-ਰਹਿਤ ਸਮਾਰਟ ਨੈਵੀਗੇਸ਼ਨ",
+        searchPlaceholder = "47 LPU ਬਲਾਕ, ਲਾਇਬ੍ਰੇਰੀ, ਗੇਟ ਖੋਜੋ...",
+        findRouteTitle = "ਸੌਖਾ ਰਸਤਾ ਲੱਭੋ",
+        campusMapLabel = "ਕੈਂਪਸ ਮੈਪ",
+        aiScannerLabel = "AI ਸਕੈਨਰ",
+        reportHazardLabel = "ਰੁਕਾਵਟ ਰਿਪੋਰਟ ਕਰੋ",
+        settingsTitle = "ਪਹੁੰਚਯੋਗਤਾ ਅਤੇ ਜਾਣਕਾਰੀ",
+        accessibilityHeading = "♿ ਪਹੁੰਚਯੋਗਤਾ ਅਤੇ ਡਿਸਪਲੇ",
+        languageLabel = "ਭਾਸ਼ਾ (ਐਪ ਅਤੇ ਆਵਾਜ਼)"
+    )
+}
 
 @Stable
 class AppSettingsState(private val context: Context) {
@@ -39,10 +99,17 @@ class AppSettingsState(private val context: Context) {
         private set
     var animationsEnabled by mutableStateOf(prefs.getBoolean(KEY_ANIMATIONS, true))
         private set
+    var language by mutableStateOf(AppLanguage.fromCode(prefs.getString(KEY_LANGUAGE, "en")))
+        private set
 
     fun toggleAnimations(enabled: Boolean) {
         animationsEnabled = enabled
         prefs.edit().putBoolean(KEY_ANIMATIONS, enabled).apply()
+    }
+
+    fun updateLanguage(lang: AppLanguage) {
+        language = lang
+        prefs.edit().putString(KEY_LANGUAGE, lang.code).apply()
     }
 
     fun toggleDarkTheme(enabled: Boolean) {
@@ -94,13 +161,21 @@ val LocalVoiceGuidance = staticCompositionLocalOf<VoiceGuidanceHelper> {
 class VoiceGuidanceHelper(context: Context) {
     private var tts: TextToSpeech? = null
     private var isReady = false
+    private var pendingLocale: Locale = Locale.US
 
     init {
         tts = TextToSpeech(context.applicationContext) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                tts?.language = Locale.US
+                tts?.language = pendingLocale
                 isReady = true
             }
+        }
+    }
+
+    fun setLanguage(locale: Locale) {
+        pendingLocale = locale
+        if (isReady) {
+            tts?.language = locale
         }
     }
 

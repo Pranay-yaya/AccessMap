@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AccessMap LPU</string>
+    <string name="home_subtitle">LPU ਲਈ ਰੁਕਾਵਟ-ਰਹਿਤ ਸਮਾਰਟ ਨੈਵੀਗੇਸ਼ਨ</string>
+    <string name="search_hint">47 LPU ਬਲਾਕ, ਲਾਇਬ੍ਰੇਰੀ, ਗੇਟ ਖੋਜੋ…</string>
+    <string name="action_map">ਕੈਂਪਸ ਮੈਪ</string>
+    <string name="action_scanner">AI ਸਕੈਨਰ</string>
+    <string name="action_report">ਰੁਕਾਵਟ ਰਿਪੋਰਟ ਕਰੋ</string>
+    <string name="action_sos">ਲੋਕੇਸ਼ਨ ਸਾਂਝੀ ਕਰੋ / SOS</string>
+</resources>

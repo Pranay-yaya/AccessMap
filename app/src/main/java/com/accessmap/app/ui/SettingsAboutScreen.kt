@@ -32,6 +32,7 @@ fun SettingsAboutScreen(navController: NavHostController) {
     val settings = LocalAppSettings.current
     val voice = LocalVoiceGuidance.current
     val haptic = LocalHapticFeedback.current
+    val strings = stringsFor(settings.language)
 
     Column(
         modifier = Modifier
@@ -64,7 +65,7 @@ fun SettingsAboutScreen(navController: NavHostController) {
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "Accessibility & About",
+                text = strings.settingsTitle,
                 color = MaterialTheme.colorScheme.onPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp
@@ -86,8 +87,33 @@ fun SettingsAboutScreen(navController: NavHostController) {
                 elevation = CardDefaults.cardElevation(4.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("♿ Accessibility & Display", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(strings.accessibilityHeading, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Spacer(Modifier.height(10.dp))
+
+                    // Language selector (English / Hindi / Punjabi)
+                    Text(strings.languageLabel, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        AppLanguage.entries.forEach { lang ->
+                            FilterChip(
+                                selected = settings.language == lang,
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    settings.updateLanguage(lang)
+                                    voice.setLanguage(lang.locale)
+                                    if (settings.voiceGuidance) {
+                                        voice.speak(lang.label, true)
+                                    }
+                                },
+                                label = { Text(lang.label, fontSize = 12.sp) },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            )
+                        }
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
                     SettingsSwitchRow(
                         icon = Icons.Default.RecordVoiceOver,

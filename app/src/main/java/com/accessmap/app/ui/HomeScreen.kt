@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.accessmap.app.database.AppDatabase
 import com.accessmap.app.repository.AccessMapRepository
+import com.accessmap.app.routing.CampusLocationHelper
 import com.accessmap.app.routing.LpuCampusData
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -32,6 +33,7 @@ import com.accessmap.app.routing.LpuCampusData
 fun HomeScreen(navController: NavHostController) {
     val context = LocalContext.current
     val settings = LocalAppSettings.current
+    val strings = stringsFor(settings.language)
     val haptic = LocalHapticFeedback.current
     val graph = remember { LpuCampusData.buildGraph(context) }
     val allLocations = remember { graph.nodes }
@@ -85,9 +87,22 @@ fun HomeScreen(navController: NavHostController) {
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "Barrier-free Smart Navigation for LPU",
+                    text = strings.homeSubtitle,
                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
                     fontSize = 12.sp
+                )
+            }
+            IconButton(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    CampusLocationHelper.shareCurrentLocation(context, graph)
+                },
+                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            ) {
+                Icon(
+                    Icons.Default.ShareLocation,
+                    contentDescription = "SOS Share Current Location",
+                    tint = Color(0xFFFFD54F)
                 )
             }
             IconButton(
@@ -118,7 +133,7 @@ fun HomeScreen(navController: NavHostController) {
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search 47 LPU blocks, CSE, Library, Gate...") },
+                placeholder = { Text(strings.searchPlaceholder) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search buildings") },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {

@@ -86,4 +86,36 @@ object CampusLocationHelper {
         }
         context.startActivity(intent)
     }
+
+    /**
+     * Opens Android's native share sheet (SMS, WhatsApp, etc.) with the user's live GPS
+     * coordinates and nearest LPU landmark (100% free, no API key).
+     */
+    fun shareCurrentLocation(
+        context: Context,
+        graph: CampusGraph,
+        knownLocation: Location? = null
+    ) {
+        val loc = knownLocation ?: getBestLastKnownLocation(context)
+        val lat = loc?.latitude ?: 31.2525
+        val lon = loc?.longitude ?: 75.7038
+        val nearest = graph.nearestNodeWithDistance(lat, lon)?.first
+        val landmarkText = nearest?.let { "Near ${it.name} (${it.id})" } ?: "LPU Campus"
+        val gpsNote = if (loc != null) "Live GPS" else "Campus Fallback (GPS unavailable)"
+        val message = buildString {
+            appendLine("🆘 AccessMap LPU — Location / SOS Share")
+            appendLine("📍 $landmarkText ($gpsNote)")
+            appendLine("Coordinates: ${"%.5f".format(lat)}, ${"%.5f".format(lon)}")
+            append("Map: https://maps.google.com/?q=$lat,$lon")
+        }
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "My LPU Campus Location (AccessMap SOS)")
+            putExtra(Intent.EXTRA_TEXT, message)
+        }
+        val chooser = Intent.createChooser(shareIntent, "Share Live Location / SOS").apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(chooser)
+    }
 }

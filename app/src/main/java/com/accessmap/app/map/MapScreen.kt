@@ -140,6 +140,7 @@ fun MapScreen(navController: NavHostController, fromId: String, toId: String) {
     var isSatelliteView by remember { mutableStateOf(true) }
     var followUser by remember { mutableStateOf(false) }
     var isDownloadingTiles by remember { mutableStateOf(false) }
+    var isDemoMode by remember { mutableStateOf(false) }
     var hasArrived by remember(toId) { mutableStateOf(false) }
     var hasLocationPermission by remember {
         mutableStateOf(CampusLocationHelper.hasLocationPermission(context))
@@ -216,6 +217,57 @@ fun MapScreen(navController: NavHostController, fromId: String, toId: String) {
             mv.overlays.remove(walker)
             mv.postInvalidate()
             if (walkerMarkerRef == walker) walkerMarkerRef = null
+        }
+    }
+
+    // Demo Mode: simulates GPS walking along the route for indoor/classroom presentations
+    LaunchedEffect(isDemoMode, routeResult) {
+        if (!isDemoMode) return@LaunchedEffect
+        val route = routeResult ?: run {
+            isDemoMode = false
+            return@LaunchedEffect
+        }
+        val pathNodes = route.path.mapNotNull { graph.nodeById(it) }
+        if (pathNodes.size < 2) {
+            isDemoMode = false
+            return@LaunchedEffect
+        }
+        hasArrived = false
+        showStartingOverlay = false
+        val mv = mapViewRef ?: return@LaunchedEffect
+        val demoMarker = Marker(mv).apply {
+            icon = createWalkingCharacterDrawable(context)
+            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+            title = "Demo GPS"
+        }
+        mv.overlays.add(demoMarker)
+        try {
+            for (idx in pathNodes.indices) {
+                if (!isActive || !isDemoMode) break
+                val node = pathNodes[idx]
+                demoMarker.position = GeoPoint(node.latitude, node.longitude)
+                mv.controller.animateTo(demoMarker.position)
+                mv.postInvalidate()
+
+                if (idx == pathNodes.lastIndex) {
+                    hasArrived = true
+                    locationNotice = "🎉 Demo Arrival: You have arrived at ${node.name}!"
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    voice.speak("You have arrived at ${node.name}", settings.voiceGuidance)
+                } else {
+                    val next = pathNodes[idx + 1]
+                    val segBearing = calculateBearingDegrees(
+                        node.latitude, node.longitude, next.latitude, next.longitude
+                    )
+                    locationNotice = "▶️ Demo GPS at ${node.name} → Head ${bearingToFullDirection(segBearing)} toward ${next.name}"
+                    voice.speak("Passing ${node.name}. Head ${bearingToFullDirection(segBearing)} toward ${next.name}.", settings.voiceGuidance)
+                    delay(1800L)
+                }
+            }
+        } finally {
+            mv.overlays.remove(demoMarker)
+            mv.postInvalidate()
+            isDemoMode = false
         }
     }
 
@@ -790,6 +842,44 @@ fun MapScreen(navController: NavHostController, fromId: String, toId: String) {
                 contentColor = Color(0xFF1565C0)
             ) {
                 Icon(Icons.Default.Download, contentDescription = "Download Offline Campus Map Tiles")
+            }
+
+            // SOS / Share Live Location FAB
+            SmallFloatingActionButton(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    CampusLocationHelper.shareCurrentLocation(
+                        context,
+                        graph,
+                        myLocationOverlayRef?.lastFix
+                    )
+                },
+                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                containerColor = Color(0xFFC62828),
+                contentColor = Color.White
+            ) {
+                Icon(Icons.Default.ShareLocation, contentDescription = "SOS Share Current Location")
+            }
+
+            // Indoor Demo Walk Simulation FAB (when a route is active)
+            if (routeResult != null) {
+                SmallFloatingActionButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        isDemoMode = !isDemoMode
+                        if (!isDemoMode) {
+                            locationNotice = "⏹ Demo walk stopped"
+                        }
+                    },
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                    containerColor = if (isDemoMode) Color(0xFF00E676) else Color.White,
+                    contentColor = if (isDemoMode) Color(0xFF003300) else Color(0xFF1565C0)
+                ) {
+                    Icon(
+                        if (isDemoMode) Icons.Default.Stop else Icons.Default.PlayArrow,
+                        contentDescription = if (isDemoMode) "Stop Demo Walk" else "Start Indoor Demo Walk"
+                    )
+                }
             }
         }
 
